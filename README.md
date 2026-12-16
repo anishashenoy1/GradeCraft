@@ -38,6 +38,29 @@ Rather than being just another GPA calculator, GradeCraft aims to bring academic
 | Lucide React | Icons |
 | Git & GitHub | Version control |
 
+## 📁 Project Structure
+
+```text
+GradeCraft/
+├── public/
+├── src/
+│   ├── data/
+│   │   ├── dashboardData.js
+│   │   └── gradingConfig.js
+│   ├── utils/
+│   │   └── gpaCalculator.js
+│   ├── App.jsx
+│   ├── index.css
+│   └── main.jsx
+├── index.html
+├── package.json
+└── vite.config.js
+```
+
+- `data/` – Contains dashboard information and grading configurations.
+- `utils/` – Contains reusable academic calculation logic.
+- `App.jsx` – Main React application and dashboard interface.
+
 ## 🚀 Getting Started
 
 ### Prerequisites
