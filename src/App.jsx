@@ -20,6 +20,8 @@ import {
   Menu,
   X,
   Sparkles,
+  AlertCircle,
+  UserPlus,
 } from "lucide-react";
 
 import {
@@ -31,13 +33,25 @@ import {
   CartesianGrid,
   Tooltip,
 } from "recharts";
-import {
-  studentData,
-  dashboardStats,
-  performanceData,
-  courses,
-} from "./data/dashboardData";
-import { calculateSGPA } from "./utils/gpaCalculator";
+import { studentData } from "./data/studentData";
+import { buildDashboardViewModel } from "./utils/dashboardViewModel";
+import { AcademicProfileSetup } from "./components/onboarding/AcademicProfileSetup";
+
+// Configurable student profile settings and tasks (ready for future Settings/Tasks state).
+const defaultProfileSettings = {
+  name: "Student",
+  accountLabel: "Student Account",
+  role: "Undergraduate",
+  avatarInitial: "A",
+  academicYear: "2026–27",
+  targetCGPA: 8.5,
+};
+
+const defaultTasks = [
+  { title: "DS Lab submission", date: "Tomorrow", color: "bg-rose-400" },
+  { title: "DA assignment", date: "Dec 8", color: "bg-amber-400" },
+  { title: "DCCN quiz", date: "Dec 11", color: "bg-emerald-400" },
+];
 const navigation = [
   { name: "Dashboard", icon: LayoutDashboard },
   { name: "My Semesters", icon: GraduationCap },
@@ -79,6 +93,13 @@ function StatCard({ title, value, subtitle, icon: Icon, trend, positive = true }
 function App() {
   const [activePage, setActivePage] = useState("Dashboard");
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [showProfileSetup, setShowProfileSetup] = useState(false);
+
+  const dashboard = buildDashboardViewModel({
+    student: studentData,
+    settings: defaultProfileSettings,
+    tasks: defaultTasks,
+  });
 
   return (
     <div className="min-h-screen bg-[#0d0d16] text-slate-200">
@@ -118,12 +139,13 @@ function App() {
           <nav className="space-y-1">
             {navigation.map((item) => {
               const Icon = item.icon;
-              const active = activePage === item.name;
+              const active = !showProfileSetup && activePage === item.name;
 
               return (
                 <button
                   key={item.name}
                   onClick={() => {
+                    setShowProfileSetup(false);
                     setActivePage(item.name);
                     setSidebarOpen(false);
                   }}
@@ -152,7 +174,10 @@ function App() {
               Keep your academic goals on track. Small improvements add up!
             </p>
             <button
-              onClick={() => setActivePage("GPA Planner")}
+              onClick={() => {
+                setShowProfileSetup(false);
+                setActivePage("GPA Planner");
+              }}
               className="mt-4 w-full rounded-lg bg-violet-600 py-2 text-xs font-semibold text-white transition hover:bg-violet-500"
             >
               View GPA Planner
@@ -160,8 +185,26 @@ function App() {
           </div>
 
           <button
-            onClick={() => setActivePage("Settings")}
-            className="mt-4 flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm text-slate-400 hover:bg-white/5 hover:text-white"
+            onClick={() => {
+              setShowProfileSetup(true);
+              setSidebarOpen(false);
+            }}
+            className={`mt-4 flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm transition ${
+              showProfileSetup
+                ? "bg-violet-600/15 font-medium text-violet-300"
+                : "text-slate-400 hover:bg-white/5 hover:text-white"
+            }`}
+          >
+            <UserPlus size={18} />
+            Profile Setup
+          </button>
+
+          <button
+            onClick={() => {
+              setShowProfileSetup(false);
+              setActivePage("Settings");
+            }}
+            className="mt-1 flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm text-slate-400 hover:bg-white/5 hover:text-white"
           >
             <Settings size={18} />
             Settings
@@ -169,11 +212,13 @@ function App() {
 
           <div className="mt-3 flex items-center gap-3 border-t border-white/8 px-2 pt-4">
             <div className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-violet-500 to-indigo-600 text-sm font-bold text-white">
-              A
+              {dashboard.profile.avatarInitial}
             </div>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium text-white">Student Account</p>
-              <p className="text-xs text-slate-500">Undergraduate</p>
+              <p className="truncate text-sm font-medium text-white">
+                {dashboard.profile.accountLabel}
+              </p>
+              <p className="text-xs text-slate-500">{dashboard.profile.role}</p>
             </div>
             <ChevronDown size={16} className="text-slate-500" />
           </div>
@@ -193,7 +238,9 @@ function App() {
             </button>
             <div>
               <p className="text-xs text-slate-500">Workspace / Overview</p>
-              <h2 className="text-lg font-semibold text-white">{activePage}</h2>
+              <h2 className="text-lg font-semibold text-white">
+                {showProfileSetup ? "Academic Profile Setup" : activePage}
+              </h2>
             </div>
           </div>
 
@@ -212,18 +259,25 @@ function App() {
             </button>
             <div className="hidden text-right sm:block">
               <p className="text-xs font-medium text-white">Academic Year</p>
-              <p className="text-[11px] text-slate-500">2026–27</p>
+              <p className="text-[11px] text-slate-500">
+                {dashboard.profile.academicYear}
+              </p>
             </div>
           </div>
         </header>
 
         <div className="mx-auto max-w-[1500px] space-y-7 p-5 sm:p-8">
-          {/* Welcome */}
+          {showProfileSetup ? (
+            <AcademicProfileSetup onCancel={() => setShowProfileSetup(false)} />
+          ) : (
+            <>
+              {/* Welcome */}
           <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div>
-              <p className="text-sm text-violet-400">THURSDAY, DECEMBER 4, 2026</p>
+              <p className="text-sm text-violet-400">{dashboard.formattedDate}</p>
               <h1 className="mt-2 text-3xl font-bold tracking-tight text-white sm:text-4xl">
-                Welcome back, Student <span className="inline-block">👋</span>
+                Welcome back, {dashboard.profile.name}{" "}
+                <span className="inline-block">👋</span>
               </h1>
               <p className="mt-2 text-sm text-slate-400">
                 Here's what's happening with your academic journey.
@@ -235,26 +289,45 @@ function App() {
             </button>
           </section>
 
+          {/* Validation errors */}
+          {dashboard.errors.length > 0 && (
+            <section className="rounded-2xl border border-rose-500/30 bg-rose-500/10 p-4 text-sm text-rose-200">
+              <div className="flex items-start gap-3">
+                <AlertCircle size={18} className="mt-0.5 shrink-0 text-rose-400" />
+                <div>
+                  <p className="font-semibold text-rose-100">
+                    Academic data needs attention
+                  </p>
+                  <ul className="mt-1 list-disc space-y-1 pl-4 text-xs text-rose-200/90">
+                    {dashboard.errors.map((err) => (
+                      <li key={err}>{err}</li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            </section>
+          )}
+
           {/* Stats */}
           <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            {dashboardStats.map((stat, index) => {
-  const icons = [
-    GraduationCap,
-    ChartNoAxesCombined,
-    BookOpen,
-    Target,
-  ];
+            {dashboard.stats.map((stat, index) => {
+              const icons = [
+                GraduationCap,
+                ChartNoAxesCombined,
+                BookOpen,
+                Target,
+              ];
 
-  return (
-    <StatCard
-      key={stat.title}
-      title={stat.title}
-      value={stat.value}
-      subtitle={stat.subtitle}
-      icon={icons[index]}
-    />
-  );
-})}
+              return (
+                <StatCard
+                  key={stat.title}
+                  title={stat.title}
+                  value={stat.value}
+                  subtitle={stat.subtitle}
+                  icon={icons[index]}
+                />
+              );
+            })}
           </section>
 
           {/* Chart and goal */}
@@ -271,24 +344,30 @@ function App() {
               </div>
 
               <div className="mt-6 h-64 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={performanceData}>
-                    <defs>
-                      <linearGradient id="sgpaFill" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#8b5cf6" stopOpacity={0.35} />
-                        <stop offset="95%" stopColor="#8b5cf6" stopOpacity={0} />
-                      </linearGradient>
-                    </defs>
-                    <CartesianGrid stroke="#29283a" strokeDasharray="4 4" vertical={false} />
-                    <XAxis dataKey="semester" axisLine={false} tickLine={false} tick={{ fill: "#77758c", fontSize: 12 }} dy={10} />
-                    <YAxis domain={[0, 10]} axisLine={false} tickLine={false} tick={{ fill: "#77758c", fontSize: 12 }} />
-                    <Tooltip
-                      contentStyle={{ background: "#1b1a2a", border: "1px solid #37334d", borderRadius: 12, color: "#fff" }}
-                      labelStyle={{ color: "#a78bfa" }}
-                    />
-                    <Area type="monotone" dataKey="sgpa" stroke="#a78bfa" strokeWidth={3} fill="url(#sgpaFill)" />
-                  </AreaChart>
-                </ResponsiveContainer>
+                {dashboard.performanceData.length > 0 ? (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <AreaChart data={dashboard.performanceData}>
+                      <defs>
+                        <linearGradient id="sgpaFill" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="#8b5cf6" stopOpacity={0.35} />
+                          <stop offset="95%" stopColor="#8b5cf6" stopOpacity={0} />
+                        </linearGradient>
+                      </defs>
+                      <CartesianGrid stroke="#29283a" strokeDasharray="4 4" vertical={false} />
+                      <XAxis dataKey="semester" axisLine={false} tickLine={false} tick={{ fill: "#77758c", fontSize: 12 }} dy={10} />
+                      <YAxis domain={[0, dashboard.scaleMax]} axisLine={false} tickLine={false} tick={{ fill: "#77758c", fontSize: 12 }} />
+                      <Tooltip
+                        contentStyle={{ background: "#1b1a2a", border: "1px solid #37334d", borderRadius: 12, color: "#fff" }}
+                        labelStyle={{ color: "#a78bfa" }}
+                      />
+                      <Area type="monotone" dataKey="sgpa" stroke="#a78bfa" strokeWidth={3} fill="url(#sgpaFill)" />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                ) : (
+                  <div className="flex h-full items-center justify-center rounded-xl border border-dashed border-white/10 text-xs text-slate-500">
+                    No completed semester SGPA records available yet.
+                  </div>
+                )}
               </div>
             </div>
 
@@ -300,18 +379,27 @@ function App() {
                 <h3 className="font-semibold text-white">Your academic goal</h3>
               </div>
               <p className="mt-6 text-sm text-slate-400">Target CGPA</p>
-              <h2 className="mt-1 text-4xl font-bold text-white">8.70</h2>
+              <h2 className="mt-1 text-4xl font-bold text-white">
+                {dashboard.goal.targetLabel}
+              </h2>
               <div className="mt-5 h-2 overflow-hidden rounded-full bg-white/8">
-                <div className="h-full w-[92.5%] rounded-full bg-gradient-to-r from-violet-600 to-indigo-400" />
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-violet-600 to-indigo-400"
+                  style={{ width: dashboard.goal.barWidth }}
+                />
               </div>
               <div className="mt-2 flex justify-between text-xs text-slate-500">
-                <span>Current: 8.05</span>
-                <span>Target: 8.70</span>
+                <span>Current: {dashboard.goal.currentLabel}</span>
+                <span>Target: {dashboard.goal.targetLabel}</span>
               </div>
               <div className="mt-6 rounded-xl bg-white/[0.03] p-4">
                 <p className="text-xs text-slate-400">Progress towards goal</p>
-                <p className="mt-1 text-xl font-semibold text-emerald-400">92.5%</p>
-                <p className="mt-1 text-xs text-slate-500">Based on current CGPA relative to target</p>
+                <p className="mt-1 text-xl font-semibold text-emerald-400">
+                  {dashboard.goal.progressLabel}
+                </p>
+                <p className="mt-1 text-xs text-slate-500">
+                  {dashboard.goal.subtitle}
+                </p>
               </div>
               <button
                 onClick={() => setActivePage("GPA Planner")}
@@ -328,7 +416,9 @@ function App() {
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <h3 className="font-semibold text-white">Your courses</h3>
-                  <p className="mt-1 text-xs text-slate-500">A snapshot of your current semester</p>
+                  <p className="mt-1 text-xs text-slate-500">
+                    {dashboard.courseSectionSubtitle}
+                  </p>
                 </div>
                 <button
                   onClick={() => setActivePage("My Courses")}
@@ -339,26 +429,42 @@ function App() {
               </div>
 
               <div className="mt-5 space-y-5">
-                {courses.map((course) => (
-                  <div key={course.code}>
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div>
-                        <p className="text-sm font-medium text-white">{course.name}</p>
-                        <p className="mt-1 text-xs text-slate-500">{course.code} · {course.credits} credits</p>
+                {dashboard.latestCourses.length > 0 ? (
+                  dashboard.latestCourses.map((course) => (
+                    <div key={course.id}>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <p className="text-sm font-medium text-white">{course.name}</p>
+                          <p className="mt-1 text-xs text-slate-500">
+                            {course.code} · {course.creditsLabel}
+                          </p>
+                        </div>
+                        <span className="rounded-lg bg-violet-500/10 px-2.5 py-1 text-xs font-semibold text-violet-300">
+                          {course.grade}
+                        </span>
                       </div>
-                      <span className="rounded-lg bg-violet-500/10 px-2.5 py-1 text-xs font-semibold text-violet-300">
-                        {course.grade}
-                      </span>
+                      {course.hasProgress && (
+                        <>
+                          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/8">
+                            <div
+                              className="h-full rounded-full bg-violet-500"
+                              style={{ width: `${course.progress}%` }}
+                            />
+                          </div>
+                          <p className="mt-1 text-right text-[10px] text-slate-500">
+                            {course.progress}% tracked
+                          </p>
+                        </>
+                      )}
                     </div>
-                    <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/8">
-                      <div
-                        className="h-full rounded-full bg-violet-500"
-                        style={{ width: `${course.progress}%` }}
-                      />
-                    </div>
-                    <p className="mt-1 text-right text-[10px] text-slate-500">{course.progress}% tracked</p>
-                  </div>
-                ))}
+                  ))
+                ) : (
+                  <p className="rounded-xl border border-dashed border-white/10 p-4 text-xs text-slate-500">
+                    {dashboard.latestCompletedSemester?.isImported
+                      ? "The latest completed semester uses an imported SGPA summary without individual course records."
+                      : "No courses available for the latest completed semester."}
+                  </p>
+                )}
               </div>
             </div>
 
@@ -371,19 +477,19 @@ function App() {
                 <CalendarDays size={19} className="text-violet-400" />
               </div>
               <div className="mt-6 space-y-5">
-                {[
-                  { title: "DS Lab submission", date: "Tomorrow", color: "bg-rose-400" },
-                  { title: "DA assignment", date: "Dec 8", color: "bg-amber-400" },
-                  { title: "DCCN quiz", date: "Dec 11", color: "bg-emerald-400" },
-                ].map((task) => (
-                  <div key={task.title} className="flex items-start gap-3">
-                    <div className={`mt-1.5 h-2 w-2 rounded-full ${task.color}`} />
-                    <div className="flex-1">
-                      <p className="text-sm font-medium text-slate-200">{task.title}</p>
-                      <p className="mt-1 text-xs text-slate-500">{task.date}</p>
+                {dashboard.tasks.length > 0 ? (
+                  dashboard.tasks.map((task) => (
+                    <div key={task.title} className="flex items-start gap-3">
+                      <div className={`mt-1.5 h-2 w-2 rounded-full ${task.color}`} />
+                      <div className="flex-1">
+                        <p className="text-sm font-medium text-slate-200">{task.title}</p>
+                        <p className="mt-1 text-xs text-slate-500">{task.date}</p>
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  ))
+                ) : (
+                  <p className="text-xs text-slate-500">No upcoming tasks.</p>
+                )}
               </div>
               <button
                 onClick={() => setActivePage("Calendar & Tasks")}
@@ -397,6 +503,8 @@ function App() {
           <footer className="pb-3 pt-2 text-center text-xs text-slate-600">
             GradeCraft · Build your academic journey, one step at a time.
           </footer>
+            </>
+          )}
         </div>
       </main>
     </div>
