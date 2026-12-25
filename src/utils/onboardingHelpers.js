@@ -1,6 +1,9 @@
 import { gradingConfigs } from "../data/gradingConfig";
 import { mitManipalGradingConfig } from "../data/studentData";
+import { DEFAULT_COUNTRY, isValidCountry } from "../data/countries";
 import { getGradePoints, validateGradingConfig } from "./gpaCalculator";
+
+export { DEFAULT_COUNTRY };
 
 export const ONBOARDING_STEPS = [
   { id: 1, title: "Academic details", subtitle: "Your institution & programme" },
@@ -96,10 +99,15 @@ export function buildCustomGradingConfig(name, entries) {
       return;
     }
 
+    const rawPoints =
+      typeof entry.gradePoints === "string"
+        ? entry.gradePoints.trim()
+        : entry.gradePoints;
+
     const parsedPoints =
-      entry.gradePoints === "" || entry.gradePoints === null
+      rawPoints === "" || rawPoints === null || rawPoints === undefined
         ? null
-        : Number(entry.gradePoints);
+        : Number(rawPoints);
 
     grades[rawSymbol] = {
       gradePoints: parsedPoints,
@@ -152,37 +160,201 @@ export function getScaleMaxFromConfig(config) {
   }
 }
 
+
+function validateAcademicYearFormat(rawValue) {
+  if (typeof rawValue !== "string" || !rawValue.trim()) {
+    return "Academic year or batch is required.";
+  }
+
+  const trimmed = rawValue.trim();
+  const minYear = 1950;
+  const maxYear = new Date().getFullYear() + 10;
+
+  const rangeMatch = trimmed.match(/^(\d{4})\s*[-–—/]\s*(\d{2}|\d{4})$/);
+  if (rangeMatch) {
+    const startYear = Number(rangeMatch[1]);
+    const rawEnd = rangeMatch[2];
+    let endYear = Number(rawEnd);
+
+    if (rawEnd.length === 2) {
+      const century = Math.floor(startYear / 100) * 100;
+      endYear = century + endYear;
+      if (endYear < startYear) {
+        endYear += 100;
+      }
+    }
+
+    if (startYear < minYear || startYear > maxYear) {
+      return `Start year must be between ${minYear} and ${maxYear}.`;
+    }
+
+    if (endYear <= startYear || endYear > startYear + 10) {
+      return "Academic year range must span 1 to 10 years forward (e.g., 2026–2027).";
+    }
+
+    return null;
+  }
+
+  const singleYearMatch = trimmed.match(/^(\d{4})$/);
+  if (singleYearMatch) {
+    const year = Number(singleYearMatch[1]);
+    if (year < minYear || year > maxYear) {
+      return `Year must be between ${minYear} and ${maxYear}.`;
+    }
+    return null;
+  }
+
+  return "Enter a valid academic year or batch (e.g., 2026–2027, 2026–27, or 2026).";
+}
+
+function isCleanNumberString(value) {
+  if (typeof value === "number") {
+    return Number.isFinite(value);
+  }
+  if (typeof value !== "string") {
+    return false;
+  }
+  return /^\d+(\.\d+)?$/.test(value.trim());
+}
+
+function isPositiveWholeNumber(value) {
+  if (typeof value === "number") {
+    return Number.isInteger(value) && value >= 1;
+  }
+  if (typeof value !== "string") {
+    return false;
+  }
+  const trimmed = value.trim();
+  return /^\d+$/.test(trimmed) && Number(trimmed) >= 1;
+}
+
 export function validateStep1(details) {
   const errors = {};
-  const requiredTextFields = [
-    ["studentName", "Student name is required."],
-    ["institution", "University or institution is required."],
-    ["country", "Country is required."],
-    ["degree", "Degree is required."],
-    ["programme", "Programme or branch is required."],
-    ["academicYear", "Academic year or batch is required."],
-  ];
 
-  requiredTextFields.forEach(([field, message]) => {
-    if (typeof details?.[field] !== "string" || !details[field].trim()) {
-      errors[field] = message;
+  // Reject obvious random character sequences without restricting
+  // custom institution or programme names to a predefined list.
+  const hasSuspiciousWord = (value) => {
+    const words = value.match(/[\p{L}]+/gu) || [];
+
+    return words.some((word) => {
+      const lower = word.toLowerCase();
+
+      // Catch long runs of consonants, repeated characters,
+      // and words containing no vowels.
+      if (/(.)\1{3,}/u.test(lower)) return true;
+
+      if (
+        lower.length >= 5 &&
+        !/[aeiouy]/u.test(lower)
+      ) return true;
+
+     if (/[bcdfghjklmnpqrstvwxz]{3,}/u.test(lower)) {
+  return true;
+}
+
+      return false;
+    });
+  };
+
+  const checkText = (value, min, max, label) => {
+    if (typeof value !== "string" || !value.trim()) {
+      return `${label} is required.`;
     }
-  });
 
-  const duration = Number(details?.programmeDurationYears);
+    const text = value.trim();
+
+    if (text.length < min || text.length > max) {
+      return `${label} must be between ${min} and ${max} characters.`;
+    }
+
+    if (!/[\p{L}]{2}/u.test(text)) {
+      return `${label} must contain at least two letters.`;
+    }
+
+    if (/\d{3,}/u.test(text)) {
+      return `${label} contains an invalid number sequence.`;
+    }
+
+    if (hasSuspiciousWord(text)) {
+      return `Please enter a valid ${label.toLowerCase()}.`;
+    }
+
+    return null;
+  };
+
+  errors.studentName = checkText(
+    details?.studentName, 2, 80, "Student name"
+  );
+
+  errors.institution = checkText(
+    details?.institution, 2, 120, "Institution"
+  );
+
+  const degreeValue =
+  details?.degree === "Other"
+    ? details?.customDegree
+    : details?.degree;
+
+const programmeValue =
+  details?.programme === "Other"
+    ? details?.customProgramme
+    : details?.programme;
+
+errors.degree = checkText(degreeValue, 2, 60, "Degree");
+
+errors.programme = checkText(
+  programmeValue,
+  2,
+  100,
+  "Programme"
+);
+
+  const country =
+    typeof details?.country === "string"
+      ? details.country.trim()
+      : "";
+
+  if (!country) {
+    errors.country = "Country is required.";
+  } else if (!isValidCountry(country)) {
+    errors.country = "Select a valid country from the list.";
+  }
+
+  const academicYearError =
+    validateAcademicYearFormat(details?.academicYear);
+
+  if (academicYearError) {
+    errors.academicYear = academicYearError;
+  }
+
+  const rawDuration = details?.programmeDurationYears;
+  const duration = Number(rawDuration);
+
   if (
-    details?.programmeDurationYears === "" ||
-    details?.programmeDurationYears === null ||
-    details?.programmeDurationYears === undefined ||
+    rawDuration === "" ||
+    rawDuration === null ||
+    rawDuration === undefined ||
+    (typeof rawDuration === "string" && !rawDuration.trim())
+  ) {
+    errors.programmeDurationYears = "Programme duration is required.";
+  } else if (
+    !isCleanNumberString(rawDuration) ||
     !Number.isFinite(duration) ||
-    duration <= 0 ||
+    duration < 0.5 ||
     duration > 12
   ) {
     errors.programmeDurationYears =
-      "Enter a valid programme duration in years (between 1 and 12).";
+      "Enter a valid programme duration in years (between 0.5 and 12).";
   }
 
-  return { isValid: Object.keys(errors).length === 0, errors };
+  Object.keys(errors).forEach((key) => {
+    if (!errors[key]) delete errors[key];
+  });
+
+  return {
+    isValid: Object.keys(errors).length === 0,
+    errors,
+  };
 }
 
 export function validateStep2(gradingState) {
@@ -209,11 +381,15 @@ export function validateStep2(gradingState) {
   }
 
   // Custom grading system validation
-  if (
-    typeof gradingState?.customName !== "string" ||
-    !gradingState.customName.trim()
-  ) {
+  const customName =
+    typeof gradingState?.customName === "string"
+      ? gradingState.customName.trim()
+      : "";
+  if (!customName) {
     errors.customName = "Custom grading system name is required.";
+  } else if (customName.length < 2 || customName.length > 80) {
+    errors.customName =
+      "Grading system name must be between 2 and 80 characters.";
   }
 
   const entries = Array.isArray(gradingState?.customEntries)
@@ -227,6 +403,7 @@ export function validateStep2(gradingState) {
 
   const seenSymbols = new Map();
   let gpaEntryCount = 0;
+  let maxGPAPoints = 0;
 
   entries.forEach((entry) => {
     const entryErrors = [];
@@ -237,47 +414,54 @@ export function validateStep2(gradingState) {
       entryErrors.push("Grade symbol is required.");
     } else if (rawSymbol !== trimmedSymbol) {
       entryErrors.push("Remove leading or trailing spaces from grade symbol.");
+    } else if (trimmedSymbol.length > 10) {
+      entryErrors.push("Grade symbol must be 10 characters or fewer.");
     } else if (trimmedSymbol === "-" || trimmedSymbol === "—") {
       entryErrors.push(`"${trimmedSymbol}" is reserved for pending grades.`);
     } else if (seenSymbols.has(trimmedSymbol)) {
-      entryErrors.push(`Duplicate grade symbol "${trimmedSymbol}".`);
+      const dupMsg = `Duplicate grade symbol "${trimmedSymbol}".`;
+      entryErrors.push(dupMsg);
       const firstId = seenSymbols.get(trimmedSymbol);
-      if (rowErrors[firstId] && !rowErrors[firstId].includes(`Duplicate grade symbol "${trimmedSymbol}".`)) {
-        rowErrors[firstId].push(`Duplicate grade symbol "${trimmedSymbol}".`);
+      if (rowErrors[firstId] && !rowErrors[firstId].includes(dupMsg)) {
+        rowErrors[firstId].push(dupMsg);
       } else if (!rowErrors[firstId]) {
-        rowErrors[firstId] = [`Duplicate grade symbol "${trimmedSymbol}".`];
+        rowErrors[firstId] = [dupMsg];
       }
     } else {
       seenSymbols.set(trimmedSymbol, entry.id);
     }
 
+    const rawPoints =
+      typeof entry.gradePoints === "string"
+        ? entry.gradePoints.trim()
+        : entry.gradePoints;
+    const hasPoints =
+      rawPoints !== "" && rawPoints !== null && rawPoints !== undefined;
+    const pts = hasPoints ? Number(rawPoints) : null;
+
     if (entry.countsTowardsGPA) {
       gpaEntryCount++;
-      const pts = Number(entry.gradePoints);
-      if (
-        entry.gradePoints === "" ||
-        entry.gradePoints === null ||
-        entry.gradePoints === undefined ||
-        !Number.isFinite(pts) ||
-        pts < 0
-      ) {
+      if (!hasPoints || !Number.isFinite(pts) || pts < 0) {
         entryErrors.push("GPA grades require non-negative numeric points.");
+      } else if (pts > maxGPAPoints) {
+        maxGPAPoints = pts;
       }
-    } else if (
-      entry.gradePoints !== "" &&
-      entry.gradePoints !== null &&
-      entry.gradePoints !== undefined
-    ) {
-      const pts = Number(entry.gradePoints);
-      if (!Number.isFinite(pts) || pts < 0) {
-        entryErrors.push(
-          "Non-GPA grade points must be empty or a non-negative number."
-        );
-      }
+    } else if (hasPoints && (!Number.isFinite(pts) || pts < 0)) {
+      entryErrors.push(
+        "Non-GPA grade points must be empty or a non-negative number."
+      );
     }
 
-    if (typeof entry.status !== "string" || !entry.status.trim()) {
+    const status = typeof entry.status === "string" ? entry.status.trim() : "";
+    if (!status) {
       entryErrors.push("Status is required.");
+    } else {
+      if (status === "Fail" && entry.earnsCredits) {
+        entryErrors.push("Failing grades cannot earn credits.");
+      }
+      if (status === "Pass" && entry.makeupRequired) {
+        entryErrors.push("Pass status cannot require a makeup exam.");
+      }
     }
 
     if (entryErrors.length > 0) {
@@ -288,6 +472,9 @@ export function validateStep2(gradingState) {
   if (gpaEntryCount === 0) {
     errors.general =
       "Define at least one grade that counts towards GPA so academic targets can be validated.";
+  } else if (maxGPAPoints <= 0) {
+    errors.general =
+      "At least one GPA-counting grade must have grade points greater than 0.";
   }
 
   if (
@@ -311,30 +498,24 @@ export function validateStep2(gradingState) {
 
 export function validateStep3(structure) {
   const errors = {};
-  const totalSemesters = Number(structure?.totalSemesters);
-  const currentSemester = Number(structure?.currentSemester);
+  const totalRaw = structure?.totalSemesters;
+  const currentRaw = structure?.currentSemester;
 
-  if (
-    structure?.totalSemesters === "" ||
-    !Number.isInteger(totalSemesters) ||
-    totalSemesters < 1 ||
-    totalSemesters > 24
-  ) {
+  const totalValid = isPositiveWholeNumber(totalRaw);
+  const totalSemesters = totalValid ? Number(totalRaw) : NaN;
+
+  if (!totalValid || totalSemesters > 24) {
     errors.totalSemesters =
-      "Total semesters must be a whole number between 1 and 24.";
+      "Total semesters must be a positive whole number between 1 and 24.";
   }
 
-  if (
-    structure?.currentSemester === "" ||
-    !Number.isInteger(currentSemester) ||
-    currentSemester < 1
-  ) {
-    errors.currentSemester = "Current semester must be at least 1.";
-  } else if (
-    Number.isInteger(totalSemesters) &&
-    totalSemesters >= 1 &&
-    currentSemester > totalSemesters
-  ) {
+  const currentValid = isPositiveWholeNumber(currentRaw);
+  const currentSemester = currentValid ? Number(currentRaw) : NaN;
+
+  if (!currentValid) {
+    errors.currentSemester =
+      "Current semester must be a positive whole number.";
+  } else if (totalValid && totalSemesters <= 24 && currentSemester > totalSemesters) {
     errors.currentSemester =
       "Current semester cannot exceed total semesters in the programme.";
   }
@@ -352,11 +533,17 @@ export function validateStep4(goals, gradingConfig) {
     return { isValid: false, errors, scaleMax };
   }
 
-  const targetCGPA = Number(goals?.targetCGPA);
+  const rawTargetCGPA =
+    typeof goals?.targetCGPA === "string"
+      ? goals.targetCGPA.trim()
+      : goals?.targetCGPA;
+  const targetCGPA = Number(rawTargetCGPA);
+
   if (
-    goals?.targetCGPA === "" ||
-    goals?.targetCGPA === null ||
-    goals?.targetCGPA === undefined ||
+    rawTargetCGPA === "" ||
+    rawTargetCGPA === null ||
+    rawTargetCGPA === undefined ||
+    !isCleanNumberString(rawTargetCGPA) ||
     !Number.isFinite(targetCGPA) ||
     targetCGPA <= 0 ||
     targetCGPA > scaleMax
@@ -364,14 +551,19 @@ export function validateStep4(goals, gradingConfig) {
     errors.targetCGPA = `Target CGPA must be greater than 0 and at most ${scaleMax}.`;
   }
 
+  const rawTargetSGPA =
+    typeof goals?.targetSGPA === "string"
+      ? goals.targetSGPA.trim()
+      : goals?.targetSGPA;
   const hasTargetSGPA =
-    goals?.targetSGPA !== "" &&
-    goals?.targetSGPA !== null &&
-    goals?.targetSGPA !== undefined;
+    rawTargetSGPA !== "" &&
+    rawTargetSGPA !== null &&
+    rawTargetSGPA !== undefined;
 
   if (hasTargetSGPA) {
-    const targetSGPA = Number(goals.targetSGPA);
+    const targetSGPA = Number(rawTargetSGPA);
     if (
+      !isCleanNumberString(rawTargetSGPA) ||
       !Number.isFinite(targetSGPA) ||
       targetSGPA <= 0 ||
       targetSGPA > scaleMax
@@ -387,18 +579,29 @@ export function validateStep4(goals, gradingConfig) {
 export function buildOnboardingProfile(formState) {
   const gradingConfig = resolveSelectedGradingConfig(formState.grading);
   const scaleMax = getScaleMaxFromConfig(gradingConfig);
+  const rawTargetSGPA =
+    typeof formState.goals.targetSGPA === "string"
+      ? formState.goals.targetSGPA.trim()
+      : formState.goals.targetSGPA;
   const hasTargetSGPA =
-    formState.goals.targetSGPA !== "" &&
-    formState.goals.targetSGPA !== null &&
-    formState.goals.targetSGPA !== undefined;
+    rawTargetSGPA !== "" &&
+    rawTargetSGPA !== null &&
+    rawTargetSGPA !== undefined;
 
   return {
     profile: {
       name: formState.details.studentName.trim(),
       institution: formState.details.institution.trim(),
       country: formState.details.country.trim(),
-      degree: formState.details.degree.trim(),
-      programme: formState.details.programme.trim(),
+      degree:
+  formState.details.degree === "Other"
+    ? formState.details.customDegree.trim()
+    : formState.details.degree.trim(),
+
+programme:
+  formState.details.programme === "Other"
+    ? formState.details.customProgramme.trim()
+    : formState.details.programme.trim(),
       academicYear: formState.details.academicYear.trim(),
       programmeDurationYears: Number(formState.details.programmeDurationYears),
     },
@@ -409,7 +612,7 @@ export function buildOnboardingProfile(formState) {
     gradingConfig,
     goals: {
       targetCGPA: Number(formState.goals.targetCGPA),
-      targetSGPA: hasTargetSGPA ? Number(formState.goals.targetSGPA) : null,
+      targetSGPA: hasTargetSGPA ? Number(rawTargetSGPA) : null,
       scaleMax,
     },
   };

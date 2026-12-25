@@ -1,3 +1,6 @@
+
+import { CountrySelect } from "./CountrySelect";
+
 function FieldError({ message }) {
   if (!message) return null;
   return <p className="mt-1.5 text-xs text-rose-400">{message}</p>;
@@ -6,10 +9,103 @@ function FieldError({ message }) {
 const inputBaseClass =
   "mt-1.5 w-full rounded-xl border border-white/10 bg-[#0d0d16] px-3.5 py-2.5 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-violet-500";
 
+const degreeOptions = {
+  "B.Tech / B.E.": [
+    "Computer Science and Engineering",
+    "Information Technology",
+    "Artificial Intelligence and Machine Learning",
+    "Data Science",
+    "Cyber Security",
+    "Electronics and Communication Engineering",
+    "Electrical Engineering",
+    "Mechanical Engineering",
+    "Civil Engineering",
+    "Chemical Engineering",
+    "Other",
+  ],
+  BCA: [
+    "General",
+    "Computer Applications",
+    "Data Science",
+    "Artificial Intelligence",
+    "Other",
+  ],
+  "B.Sc.": [
+    "Computer Science",
+    "Mathematics",
+    "Physics",
+    "Chemistry",
+    "Statistics",
+    "Other",
+  ],
+  "B.Com.": [
+    "General",
+    "Accounting and Finance",
+    "Banking and Insurance",
+    "Other",
+  ],
+  BBA: [
+    "General",
+    "Finance",
+    "Marketing",
+    "Human Resources",
+    "Business Analytics",
+    "Other",
+  ],
+  BA: [
+    "English",
+    "Economics",
+    "Psychology",
+    "Political Science",
+    "History",
+    "Other",
+  ],
+  "B.Arch.": ["Architecture", "Other"],
+  MCA: [
+    "Computer Applications",
+    "Artificial Intelligence and Machine Learning",
+    "Data Science",
+    "Cyber Security",
+    "Other",
+  ],
+  "M.Tech / M.E.": [
+    "Computer Science and Engineering",
+    "Information Technology",
+    "Artificial Intelligence and Machine Learning",
+    "Data Science",
+    "Cyber Security",
+    "Electronics and Communication Engineering",
+    "Electrical Engineering",
+    "Mechanical Engineering",
+    "Civil Engineering",
+    "Other",
+  ],
+  MBA: [
+    "General",
+    "Finance",
+    "Marketing",
+    "Human Resources",
+    "Operations",
+    "Business Analytics",
+    "Other",
+  ],
+  Other: ["General / Not applicable", "Other"],
+};
+
+const degreeList = Object.keys(degreeOptions);
+
 export function AcademicDetailsStep({ values, errors, onChange }) {
   const handleField = (field) => (event) => {
     onChange(field, event.target.value);
   };
+
+  const handleDegreeChange = (event) => {
+    const degree = event.target.value;
+    onChange("degree", degree);
+    onChange("programme", "");
+  };
+
+  const programmeOptions = degreeOptions[values.degree] || [];
 
   return (
     <div className="space-y-5">
@@ -29,7 +125,7 @@ export function AcademicDetailsStep({ values, errors, onChange }) {
             type="text"
             value={values.studentName}
             onChange={handleField("studentName")}
-            placeholder="e.g., Anisha Shenoy"
+            placeholder="Enter your name"
             className={inputBaseClass}
           />
           <FieldError message={errors.studentName} />
@@ -43,7 +139,7 @@ export function AcademicDetailsStep({ values, errors, onChange }) {
             type="text"
             value={values.institution}
             onChange={handleField("institution")}
-            placeholder="e.g., MIT Manipal"
+            placeholder="Enter your university or institution"
             className={inputBaseClass}
           />
           <FieldError message={errors.institution} />
@@ -53,12 +149,10 @@ export function AcademicDetailsStep({ values, errors, onChange }) {
           <label className="block text-xs font-medium text-slate-300">
             Country <span className="text-rose-400">*</span>
           </label>
-          <input
-            type="text"
+          <CountrySelect
             value={values.country}
-            onChange={handleField("country")}
-            placeholder="e.g., India"
-            className={inputBaseClass}
+            onChange={(country) => onChange("country", country)}
+            hasError={Boolean(errors.country)}
           />
           <FieldError message={errors.country} />
         </div>
@@ -67,28 +161,61 @@ export function AcademicDetailsStep({ values, errors, onChange }) {
           <label className="block text-xs font-medium text-slate-300">
             Degree <span className="text-rose-400">*</span>
           </label>
-          <input
-            type="text"
+          <select
             value={values.degree}
-            onChange={handleField("degree")}
-            placeholder="e.g., B.Tech"
+            onChange={handleDegreeChange}
             className={inputBaseClass}
-          />
+          >
+            <option value="">Select your degree</option>
+            {degreeList.map((degree) => (
+              <option key={degree} value={degree}>
+                {degree}
+              </option>
+            ))}
+          </select>
           <FieldError message={errors.degree} />
+
+          {values.degree === "Other" && (
+            <input
+              type="text"
+              value={values.customDegree || ""}
+              onChange={handleField("customDegree")}
+              placeholder="Enter your degree"
+              className={inputBaseClass}
+            />
+          )}
         </div>
 
         <div>
           <label className="block text-xs font-medium text-slate-300">
             Programme / Branch <span className="text-rose-400">*</span>
           </label>
-          <input
-            type="text"
+          <select
             value={values.programme}
             onChange={handleField("programme")}
-            placeholder="e.g., Computer Science & Engineering"
-            className={inputBaseClass}
-          />
+            disabled={!values.degree}
+            className={`${inputBaseClass} disabled:cursor-not-allowed disabled:opacity-50`}
+          >
+            <option value="">
+              {values.degree ? "Select your programme" : "Select a degree first"}
+            </option>
+            {programmeOptions.map((programme) => (
+              <option key={programme} value={programme}>
+                {programme}
+              </option>
+            ))}
+          </select>
           <FieldError message={errors.programme} />
+
+          {values.programme === "Other" && (
+            <input
+              type="text"
+              value={values.customProgramme || ""}
+              onChange={handleField("customProgramme")}
+              placeholder="Enter your programme or branch"
+              className={inputBaseClass}
+            />
+          )}
         </div>
 
         <div>
