@@ -184,6 +184,24 @@ export function AcademicProfileSetup({ onComplete, onCancel }) {
       setCurrentStep((prev) => prev - 1);
     }
   };
+  const handleStartOver = () => {
+  const confirmed = window.confirm(
+    "Are you sure you want to start over? All your current onboarding responses will be cleared."
+  );
+
+  if (!confirmed) return;
+
+  setFormState(createInitialFormState());
+  setCurrentStep(1);
+  setMaxVisitedStep(1);
+  setCompletedProfile(null);
+  setStepValidation({
+    1: { errors: {} },
+    2: { errors: {}, rowErrors: {} },
+    3: { errors: {} },
+    4: { errors: {} },
+  });
+};
 
   if (completedProfile) {
     return (
@@ -246,6 +264,13 @@ export function AcademicProfileSetup({ onComplete, onCancel }) {
           >
             Edit responses
           </button>
+          <button
+  type="button"
+  onClick={handleStartOver}
+  className="rounded-xl border border-rose-500/20 px-4 py-2.5 text-xs font-medium text-rose-300 transition hover:bg-rose-500/10"
+>
+  Start over
+</button>
           {onCancel && (
             <button
               type="button"
