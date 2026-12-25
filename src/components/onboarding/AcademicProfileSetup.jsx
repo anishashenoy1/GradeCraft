@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ArrowLeft, ArrowRight, CheckCircle2, GraduationCap } from "lucide-react";
 import {
+  DEFAULT_COUNTRY,
   ONBOARDING_STEPS,
   buildOnboardingProfile,
   createEmptyGradeEntry,
@@ -22,7 +23,7 @@ function createInitialFormState() {
     details: {
       studentName: "",
       institution: "",
-      country: "",
+      country: DEFAULT_COUNTRY,
       degree: "",
       programme: "",
       academicYear: "",
@@ -144,6 +145,30 @@ export function AcademicProfileSetup({ onComplete, onCancel }) {
       const nextStep = currentStep + 1;
       setCurrentStep(nextStep);
       setMaxVisitedStep((prev) => Math.max(prev, nextStep));
+      return;
+    }
+
+    // Re-validate all earlier steps before finalizing so no validation error can remain.
+    const s1 = validateStep1(formState.details);
+    const s2 = validateStep2(formState.grading);
+    const s3 = validateStep3(formState.structure);
+    const s4 = validateStep4(formState.goals, selectedGradingConfig);
+    setStepValidation({ 1: s1, 2: s2, 3: s3, 4: s4 });
+
+    if (!s1.isValid) {
+      setCurrentStep(1);
+      return;
+    }
+    if (!s2.isValid) {
+      setCurrentStep(2);
+      return;
+    }
+    if (!s3.isValid) {
+      setCurrentStep(3);
+      return;
+    }
+    if (!s4.isValid) {
+      setCurrentStep(4);
       return;
     }
 
