@@ -256,31 +256,33 @@ export function AcademicProfileSetup({ onComplete, onCancel }) {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/8 pt-5">
-          <button
-            type="button"
-            onClick={() => setCompletedProfile(null)}
-            className="rounded-xl border border-white/10 px-4 py-2.5 text-xs font-medium text-slate-300 transition hover:bg-white/5"
-          >
-            Edit responses
-          </button>
-          <button
-  type="button"
-  onClick={handleStartOver}
-  className="rounded-xl border border-rose-500/20 px-4 py-2.5 text-xs font-medium text-rose-300 transition hover:bg-rose-500/10"
->
-  Start over
-</button>
-          {onCancel && (
-            <button
-              type="button"
-              onClick={onCancel}
-              className="rounded-xl bg-violet-600 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-violet-500"
-            >
-              Return to Dashboard
-            </button>
-          )}
-        </div>
+       <div className="flex flex-wrap items-center gap-3 border-t border-white/8 pt-5">
+  <button
+    type="button"
+    onClick={() => setCompletedProfile(null)}
+    className="rounded-xl border border-white/10 px-4 py-2.5 text-xs font-medium text-slate-300 transition hover:bg-white/5"
+  >
+    Edit responses
+  </button>
+
+  <button
+    type="button"
+    onClick={handleStartOver}
+    className="rounded-xl border border-rose-500/20 px-4 py-2.5 text-xs font-medium text-rose-300 transition hover:bg-rose-500/10"
+  >
+    Start over
+  </button>
+
+  {onCancel && (
+    <button
+      type="button"
+      onClick={onCancel}
+      className="ml-auto rounded-xl bg-violet-600 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-violet-500"
+    >
+      Return to Dashboard
+    </button>
+  )}
+</div>
       </div>
     );
   }
