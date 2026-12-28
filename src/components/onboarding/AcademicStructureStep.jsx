@@ -1,9 +1,11 @@
+
 const inputBaseClass =
   "mt-1.5 w-full rounded-xl border border-white/10 bg-[#0d0d16] px-3.5 py-2.5 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-violet-500";
 
 export function AcademicStructureStep({ values, errors, onChange }) {
   const current = Number(values.currentSemester);
   const total = Number(values.totalSemesters);
+
   const showSummary =
     Number.isInteger(current) &&
     Number.isInteger(total) &&
@@ -66,11 +68,25 @@ export function AcademicStructureStep({ values, errors, onChange }) {
       {showSummary && (
         <div className="rounded-xl border border-white/8 bg-[#0d0d16] p-4">
           <p className="text-xs text-slate-400">Programme timeline</p>
+
           <p className="mt-1 text-sm font-medium text-white">
             Currently in Semester {current} of {total}
           </p>
-          <p className="mt-1 text-xs text-slate-500">
-            {current - 1} completed {current - 1 === 1 ? "semester" : "semesters"} prior to the current term · {total - current + 1} remaining (including current).
+
+          <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/10">
+            <div
+              className="h-full rounded-full bg-violet-500 transition-all"
+              style={{ width: `${(current / total) * 100}%` }}
+            />
+          </div>
+
+          <div className="mt-2 flex justify-between text-xs text-slate-500">
+            <span>{current - 1} completed</span>
+            <span>{Math.round((current / total) * 100)}% through programme</span>
+          </div>
+
+          <p className="mt-2 text-xs text-slate-500">
+            {total - current + 1} remaining (including current).
           </p>
         </div>
       )}
