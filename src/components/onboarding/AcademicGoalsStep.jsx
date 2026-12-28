@@ -52,9 +52,13 @@ export function AcademicGoalsStep({ values, scaleMax, errors, onChange }) {
             placeholder={scaleMax !== null ? `Up to ${scaleMax}` : "Optional"}
             className={inputBaseClass}
           />
-          {errors.targetSGPA && (
-            <p className="mt-1.5 text-xs text-rose-400">{errors.targetSGPA}</p>
-          )}
+          {errors.targetSGPA ? (
+  <p className="mt-1.5 text-xs text-rose-400">{errors.targetSGPA}</p>
+) : (
+  <p className="mt-1.5 text-xs text-slate-500">
+    You can set this later from your dashboard.
+  </p>
+)}
         </div>
       </div>
 
