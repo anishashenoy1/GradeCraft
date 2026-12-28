@@ -1,7 +1,7 @@
 import { Check } from "lucide-react";
 
 export function StepIndicator({ steps, currentStep, maxVisitedStep, onStepSelect }) {
-  const progressPercent = Math.round((currentStep / steps.length) * 100);
+  const progressPercent = Math.round(((currentStep - 1) / steps.length) * 100);
 
   return (
     <div className="space-y-4">

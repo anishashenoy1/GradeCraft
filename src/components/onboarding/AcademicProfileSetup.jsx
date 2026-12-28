@@ -319,7 +319,7 @@ export function AcademicProfileSetup({ onComplete, onCancel }) {
           </button>
         )}
       </div>
-
+     
       <StepIndicator
         steps={ONBOARDING_STEPS}
         currentStep={currentStep}
