@@ -52,11 +52,13 @@ export function GradingConfigStep({ value, validation, onChange }) {
   };
 
   const handleRemoveRow = (rowId) => {
-    onChange({
-      ...value,
-      customEntries: value.customEntries.filter((entry) => entry.id !== rowId),
-    });
-  };
+  if (value.customEntries.length <= 1) return;
+
+  onChange({
+    ...value,
+    customEntries: value.customEntries.filter((entry) => entry.id !== rowId),
+  });
+};
 
   const handleClonePresetToCustom = (preset) => {
     onChange({
@@ -344,11 +346,17 @@ export function GradingConfigStep({ value, validation, onChange }) {
 
                       <div className="flex justify-end sm:col-span-1">
                         <button
-                          type="button"
-                          onClick={() => handleRemoveRow(entry.id)}
-                          aria-label={`Remove grade ${entry.symbol || "entry"}`}
-                          className="rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-500/15 hover:text-rose-400"
-                        >
+  type="button"
+  onClick={() => handleRemoveRow(entry.id)}
+  disabled={value.customEntries.length <= 1}
+  aria-label={`Remove grade ${entry.symbol || "entry"}`}
+  title={
+    value.customEntries.length <= 1
+      ? "At least one grade entry is required"
+      : "Remove grade"
+  }
+  className="rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-500/15 hover:text-rose-400 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-slate-400"
+>
                           <Trash2 size={15} />
                         </button>
                       </div>
