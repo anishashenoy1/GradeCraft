@@ -259,7 +259,10 @@ export function AcademicProfileSetup({ onComplete, onCancel }) {
        <div className="flex flex-wrap items-center gap-3 border-t border-white/8 pt-5">
   <button
     type="button"
-    onClick={() => setCompletedProfile(null)}
+    onClick={() => {
+  setCompletedProfile(null);
+  setCurrentStep(1);
+}}
     className="rounded-xl border border-white/10 px-4 py-2.5 text-xs font-medium text-slate-300 transition hover:bg-white/5"
   >
     Edit responses
