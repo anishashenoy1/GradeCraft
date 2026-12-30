@@ -1,6 +1,13 @@
 
 import { useState } from "react";
 import {
+  Navigate,
+  Route,
+  Routes,
+  useLocation,
+  useNavigate,
+} from "react-router-dom";
+import {
   LayoutDashboard,
   GraduationCap,
   BookOpen,
@@ -22,6 +29,7 @@ import {
   Sparkles,
   AlertCircle,
   UserPlus,
+  LogOut,
 } from "lucide-react";
 
 import {
@@ -36,6 +44,11 @@ import {
 import { studentData } from "./data/studentData";
 import { buildDashboardViewModel } from "./utils/dashboardViewModel";
 import { AcademicProfileSetup } from "./components/onboarding/AcademicProfileSetup";
+import { useAuth } from "./hooks/useAuth";
+import { ProtectedRoute } from "./components/auth/ProtectedRoute";
+import { PublicOnlyRoute } from "./components/auth/PublicOnlyRoute";
+import { LoginPage } from "./pages/LoginPage";
+import { SignupPage } from "./pages/SignupPage";
 
 // Configurable student profile settings and tasks (ready for future Settings/Tasks state).
 const defaultProfileSettings = {
@@ -53,15 +66,15 @@ const defaultTasks = [
   { title: "DCCN quiz", date: "Dec 11", color: "bg-emerald-400" },
 ];
 const navigation = [
-  { name: "Dashboard", icon: LayoutDashboard },
-  { name: "My Semesters", icon: GraduationCap },
-  { name: "My Courses", icon: BookOpen },
-  { name: "Grade Predictor", icon: Target },
-  { name: "GPA Planner", icon: ChartNoAxesCombined },
-  { name: "Analytics & Insights", icon: TrendingUp },
-  { name: "Attendance", icon: ClipboardCheck },
-  { name: "Calendar & Tasks", icon: CalendarDays },
-  { name: "Reports", icon: FileText },
+  { name: "Dashboard", path: "/dashboard", icon: LayoutDashboard },
+  { name: "My Semesters", path: "/semesters", icon: GraduationCap },
+  { name: "My Courses", path: "/courses", icon: BookOpen },
+  { name: "Grade Predictor", path: "/predictor", icon: Target },
+  { name: "GPA Planner", path: "/planner", icon: ChartNoAxesCombined },
+  { name: "Analytics & Insights", path: "/analytics", icon: TrendingUp },
+  { name: "Attendance", path: "/attendance", icon: ClipboardCheck },
+  { name: "Calendar & Tasks", path: "/calendar", icon: CalendarDays },
+  { name: "Reports", path: "/reports", icon: FileText },
 ];
 
 
@@ -90,16 +103,53 @@ function StatCard({ title, value, subtitle, icon: Icon, trend, positive = true }
   );
 }
 
-function App() {
-  const [activePage, setActivePage] = useState("Dashboard");
+function WorkspaceShell({ pageTitle = "Dashboard", showOnboarding = false }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [showProfileSetup, setShowProfileSetup] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [logoutError, setLogoutError] = useState("");
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { user, signOut } = useAuth();
+
+  const displayName =
+    user?.user_metadata?.full_name ||
+    user?.email?.split("@")[0] ||
+    defaultProfileSettings.name;
 
   const dashboard = buildDashboardViewModel({
     student: studentData,
-    settings: defaultProfileSettings,
+    settings: {
+      ...defaultProfileSettings,
+      name: displayName,
+      accountLabel: user?.email || defaultProfileSettings.accountLabel,
+      avatarInitial: displayName[0] || defaultProfileSettings.avatarInitial,
+    },
     tasks: defaultTasks,
   });
+
+  const handleNavigate = (path) => {
+    navigate(path);
+    setSidebarOpen(false);
+  };
+
+  const handleSignOut = async () => {
+    setLogoutError("");
+    setLoggingOut(true);
+    try {
+      const { error } = await signOut();
+      if (error) {
+        setLogoutError(error.message);
+        return;
+      }
+      navigate("/login", { replace: true });
+    } catch (err) {
+      setLogoutError(
+        err instanceof Error ? err.message : "Failed to sign out."
+      );
+    } finally {
+      setLoggingOut(false);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-[#0d0d16] text-slate-200">
@@ -139,16 +189,12 @@ function App() {
           <nav className="space-y-1">
             {navigation.map((item) => {
               const Icon = item.icon;
-              const active = !showProfileSetup && activePage === item.name;
+              const active = location.pathname === item.path;
 
               return (
                 <button
                   key={item.name}
-                  onClick={() => {
-                    setShowProfileSetup(false);
-                    setActivePage(item.name);
-                    setSidebarOpen(false);
-                  }}
+                  onClick={() => handleNavigate(item.path)}
                   className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm transition ${
                     active
                       ? "bg-violet-600/15 font-medium text-violet-300"
@@ -174,10 +220,7 @@ function App() {
               Keep your academic goals on track. Small improvements add up!
             </p>
             <button
-              onClick={() => {
-                setShowProfileSetup(false);
-                setActivePage("GPA Planner");
-              }}
+              onClick={() => handleNavigate("/planner")}
               className="mt-4 w-full rounded-lg bg-violet-600 py-2 text-xs font-semibold text-white transition hover:bg-violet-500"
             >
               View GPA Planner
@@ -185,12 +228,9 @@ function App() {
           </div>
 
           <button
-            onClick={() => {
-              setShowProfileSetup(true);
-              setSidebarOpen(false);
-            }}
+            onClick={() => handleNavigate("/onboarding")}
             className={`mt-4 flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm transition ${
-              showProfileSetup
+              location.pathname === "/onboarding"
                 ? "bg-violet-600/15 font-medium text-violet-300"
                 : "text-slate-400 hover:bg-white/5 hover:text-white"
             }`}
@@ -200,15 +240,29 @@ function App() {
           </button>
 
           <button
-            onClick={() => {
-              setShowProfileSetup(false);
-              setActivePage("Settings");
-            }}
-            className="mt-1 flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm text-slate-400 hover:bg-white/5 hover:text-white"
+            onClick={() => handleNavigate("/settings")}
+            className={`mt-1 flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm transition ${
+              location.pathname === "/settings"
+                ? "bg-violet-600/15 font-medium text-violet-300"
+                : "text-slate-400 hover:bg-white/5 hover:text-white"
+            }`}
           >
             <Settings size={18} />
             Settings
           </button>
+
+          <button
+            onClick={handleSignOut}
+            disabled={loggingOut}
+            className="mt-1 flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm text-slate-400 transition hover:bg-rose-500/10 hover:text-rose-300 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <LogOut size={18} />
+            {loggingOut ? "Signing out..." : "Log out"}
+          </button>
+
+          {logoutError && (
+            <p className="mt-1 px-3 text-xs text-rose-400">{logoutError}</p>
+          )}
 
           <div className="mt-3 flex items-center gap-3 border-t border-white/8 px-2 pt-4">
             <div className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-violet-500 to-indigo-600 text-sm font-bold text-white">
@@ -238,9 +292,7 @@ function App() {
             </button>
             <div>
               <p className="text-xs text-slate-500">Workspace / Overview</p>
-              <h2 className="text-lg font-semibold text-white">
-                {showProfileSetup ? "Academic Profile Setup" : activePage}
-              </h2>
+              <h2 className="text-lg font-semibold text-white">{pageTitle}</h2>
             </div>
           </div>
 
@@ -267,8 +319,8 @@ function App() {
         </header>
 
         <div className="mx-auto max-w-[1500px] space-y-7 p-5 sm:p-8">
-          {showProfileSetup ? (
-            <AcademicProfileSetup onCancel={() => setShowProfileSetup(false)} />
+          {showOnboarding ? (
+            <AcademicProfileSetup onCancel={() => navigate("/dashboard")} />
           ) : (
             <>
               {/* Welcome */}
@@ -402,7 +454,7 @@ function App() {
                 </p>
               </div>
               <button
-                onClick={() => setActivePage("GPA Planner")}
+                onClick={() => handleNavigate("/planner")}
                 className="mt-auto flex items-center justify-center gap-2 pt-6 text-sm font-medium text-violet-300 hover:text-violet-200"
               >
                 Open GPA Planner <ArrowUpRight size={16} />
@@ -421,7 +473,7 @@ function App() {
                   </p>
                 </div>
                 <button
-                  onClick={() => setActivePage("My Courses")}
+                  onClick={() => handleNavigate("/courses")}
                   className="text-xs font-medium text-violet-300 hover:text-violet-200"
                 >
                   View all <ArrowUpRight size={14} className="ml-1 inline" />
@@ -492,7 +544,7 @@ function App() {
                 )}
               </div>
               <button
-                onClick={() => setActivePage("Calendar & Tasks")}
+                onClick={() => handleNavigate("/calendar")}
                 className="mt-7 flex items-center gap-2 text-sm font-medium text-violet-300 hover:text-violet-200"
               >
                 View calendar <ArrowUpRight size={15} />
@@ -508,6 +560,46 @@ function App() {
         </div>
       </main>
     </div>
+  );
+}
+
+function App() {
+  return (
+    <Routes>
+      <Route element={<PublicOnlyRoute />}>
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/signup" element={<SignupPage />} />
+      </Route>
+
+      <Route element={<ProtectedRoute />}>
+        <Route
+          path="/dashboard"
+          element={<WorkspaceShell pageTitle="Dashboard" />}
+        />
+        <Route
+          path="/onboarding"
+          element={
+            <WorkspaceShell pageTitle="Academic Profile Setup" showOnboarding />
+          }
+        />
+        {navigation
+          .filter((item) => item.path !== "/dashboard")
+          .map((item) => (
+            <Route
+              key={item.path}
+              path={item.path}
+              element={<WorkspaceShell pageTitle={item.name} />}
+            />
+          ))}
+        <Route
+          path="/settings"
+          element={<WorkspaceShell pageTitle="Settings" />}
+        />
+      </Route>
+
+      <Route path="/" element={<Navigate to="/dashboard" replace />} />
+      <Route path="*" element={<Navigate to="/dashboard" replace />} />
+    </Routes>
   );
 }
 
