@@ -233,9 +233,10 @@ export function AcademicProfileSetup({ onComplete, onCancel }) {
             </p>
             <p className="mt-1 text-xs text-slate-500">
               {completedProfile.profile.institution}, {completedProfile.profile.country} · {completedProfile.profile.academicYear}
+            </p>
             <p className="mt-1 text-xs text-slate-500">
-  Programme duration: {completedProfile.profile.programmeDurationYears} years
-</p>
+              Programme duration: {completedProfile.profile.programmeDurationYears}{" "}
+              {completedProfile.profile.programmeDurationYears === 1 ? "year" : "years"}
             </p>
           </div>
 

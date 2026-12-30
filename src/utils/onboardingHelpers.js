@@ -245,12 +245,14 @@ export function validateStep1(details) {
 
       if (
         lower.length >= 5 &&
-        !/[aeiouy]/u.test(lower)
-      ) return true;
+        !/[aeiouyà-öø-ÿ]/u.test(lower)
+      ) {
+        return true;
+      }
 
-     if (/[bcdfghjklmnpqrstvwxz]{3,}/u.test(lower)) {
-  return true;
-}
+      if (/[bcdfghjklmnpqrstvwxz]{6,}/u.test(lower)) {
+        return true;
+      }
 
       return false;
     });
