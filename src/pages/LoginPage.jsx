@@ -109,7 +109,10 @@ export function LoginPage() {
             type="email"
             autoComplete="email"
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            onChange={(e) => {
+  setEmail(e.target.value);
+  setErrorMessage("");
+}}
             placeholder="you@university.edu"
             disabled={disabled}
             className={inputClass}
@@ -124,7 +127,10 @@ export function LoginPage() {
             type="password"
             autoComplete="current-password"
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            onChange={(e) => {
+  setPassword(e.target.value);
+  setErrorMessage("");
+}}
             placeholder="Enter your password"
             disabled={disabled}
             className={inputClass}
