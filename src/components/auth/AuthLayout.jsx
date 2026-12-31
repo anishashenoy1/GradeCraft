@@ -3,7 +3,11 @@ import { AlertTriangle, GraduationCap, Loader2 } from "lucide-react";
 export function AuthLoadingScreen() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-[#0d0d16] p-6 text-slate-200">
-      <div className="flex flex-col items-center gap-3 rounded-2xl border border-white/8 bg-[#151522] px-8 py-7">
+      <div
+  role="status"
+  aria-live="polite"
+  className="flex flex-col items-center gap-3 rounded-2xl border border-white/8 bg-[#151522] px-8 py-7"
+>
         <Loader2 size={24} className="animate-spin text-violet-400" />
         <p className="text-sm font-medium text-slate-300">
           Checking your session...
