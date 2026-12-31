@@ -129,7 +129,11 @@ export function SignupPage() {
             type="text"
             autoComplete="name"
             value={fullName}
-            onChange={(e) => setFullName(e.target.value)}
+            onChange={(e) => {
+  setFullName(e.target.value);
+  setErrorMessage("");
+  setSuccessMessage("");
+}}
             placeholder="Your name"
             disabled={disabled}
             className={inputClass}
@@ -144,7 +148,11 @@ export function SignupPage() {
             type="email"
             autoComplete="email"
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            onChange={(e) => {
+  setEmail(e.target.value);
+  setErrorMessage("");
+  setSuccessMessage("");
+}}
             placeholder="you@university.edu"
             disabled={disabled}
             className={inputClass}
@@ -159,7 +167,11 @@ export function SignupPage() {
             type="password"
             autoComplete="new-password"
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            onChange={(e) => {
+  setPassword(e.target.value);
+  setErrorMessage("");
+  setSuccessMessage("");
+}}
             placeholder="At least 6 characters"
             disabled={disabled}
             className={inputClass}
@@ -174,7 +186,11 @@ export function SignupPage() {
             type="password"
             autoComplete="new-password"
             value={confirmPassword}
-            onChange={(e) => setConfirmPassword(e.target.value)}
+            onChange={(e) => {
+  setConfirmPassword(e.target.value);
+  setErrorMessage("");
+  setSuccessMessage("");
+}}
             placeholder="Re-enter your password"
             disabled={disabled}
             className={inputClass}
